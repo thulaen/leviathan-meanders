@@ -13,22 +13,31 @@ import (
 // needed skill. Its receipts hold the 18 skills only.
 const legacyGate = "A1A2"
 
-// previousGate is the gate version before the receipt carried the
+// previousGate is the gate version before the receipt carried all 43
+// skills. Its receipts hold all 42 skills with tree and wave fields.
+const previousGate = "A1A4"
+
+// prevPrevGate is the gate version before the receipt carried the
 // reviewed tree and wave on every record. Its receipts hold all 42
 // skills and no tree/wave fields.
-const previousGate = "A1A3"
+const prevPrevGate = "A1A3"
 
 // previousChange is the reason the previous gate needed a skill.
 const previousChange = "the previous gate needed all 42 skills"
 
+// prevPrevChange is the reason the older gate needed a skill.
+const prevPrevChange = "the older gate needed all 42 skills " +
+	"without tree or wave"
+
 // VerifyRef checks the receipt for a Git commit. Every commit needs
-// all 42 skills; the paths it changed against its first parent decide
+// all 43 skills; the paths it changed against its first parent decide
 // only whether the MISRA review is needed too.
 //
 // A commit at or before the receipt-format baseline was signed by an
 // older gate, so its receipt is checked by that gate's own rule (spec
-// 00 E-102): A1A3 needed all 42 skills and carried no tree or wave,
-// and A1A2 needed the 18. Example: a tag push re-checks every commit
+// 00 E-102): A1A4 needed all 42 skills and carried tree and wave,
+// A1A3 needed all 42 skills and carried both or neither, never only
+// one, and A1A2 needed the 18. Example: a tag push re-checks every commit
 // since the receipt baseline, and the older ones still pass.
 func VerifyRef(root, ref string) error {
 	sha, err := commitID(root, ref)
@@ -43,28 +52,60 @@ func VerifyRef(root, ref string) error {
 		return err
 	}
 	err = Verify(root, idx)
-	if errors.Is(err, errStale) && legacyCommit(root, sha) {
-		err13 := verifyGate(root, idx, previousGate, previousNeed(idx))
-		if err13 == nil {
-			return nil
-		}
-		if !errors.Is(err13, errStale) {
-			return err13
-		}
-		return verifyGate(root, idx, legacyGate, legacyNeed())
+	if !errors.Is(err, errStale) || !legacyCommit(root, sha) {
+		return err
 	}
-	return err
+	if err := verifyGate(root, idx, previousGate,
+		previousNeed(idx)); err == nil {
+		return nil
+	} else if !errors.Is(err, errStale) {
+		return err
+	}
+	if err := verifyGate(root, idx, prevPrevGate,
+		prevPrevNeed(idx)); err == nil {
+		return nil
+	} else if !errors.Is(err, errStale) {
+		return err
+	}
+	return verifyGate(root, idx, legacyGate, legacyNeed())
+}
+
+// prevSkills is the 42 skills the A1A4 gate needed: every current
+// skill but scalability-review. A test keeps it frozen at 42.
+func prevSkills() []string {
+	var out []string
+	for _, s := range allSkills() {
+		if s != "scalability-review" {
+			out = append(out, s)
+		}
+	}
+	return out
 }
 
 // previousNeed is what the previous gate needed: all 42 skills, plus
-// the MISRA review when that gate's own trigger fired. It asked for the
-// MISRA review for CUDA code, a 120000 link, a doubtful path, or a
-// change that could not be trusted. It never asked for it for a 160000
-// submodule alone; only the new gate adds that.
+// the MISRA review when that gate's own trigger fired (the current
+// trigger, which already covers a submodule). It asked for no new
+// scalability-review record.
 func previousNeed(idx *Index) map[string]string {
 	need := map[string]string{}
-	for _, s := range allSkills() {
+	for _, s := range prevSkills() {
 		need[s] = previousChange
+	}
+	if why := misraWhy(idx); why != "" {
+		need[misraReview] = why
+	}
+	return need
+}
+
+// prevPrevNeed is what the older gate needed: all 42 skills, plus
+// the MISRA review when that gate's own trigger fired. It asked for
+// the MISRA review for CUDA code, a 120000 link, a doubtful path, or
+// a change that could not be trusted. It never asked for it for a
+// 160000 submodule alone; only the newer gates add that.
+func prevPrevNeed(idx *Index) map[string]string {
+	need := map[string]string{}
+	for _, s := range prevSkills() {
+		need[s] = prevPrevChange
 	}
 	if why := previousMisraWhy(idx); why != "" {
 		need[misraReview] = why

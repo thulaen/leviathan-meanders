@@ -17,7 +17,7 @@ import (
 	"strings"
 )
 
-const gateVersion = "A1A4"
+const gateVersion = "A1A5"
 
 // errStale is the refusal for a receipt from another gate version.
 var errStale = errors.New("the review receipt is stale")
@@ -238,7 +238,7 @@ func isReviewer(name string) bool {
 	return knownSkill(name) && !builderNames[name]
 }
 
-// canaryNames are the six reviewers that run before the other 30.
+// canaryNames are the six reviewers that run before the other 31.
 var canaryNames = map[string]bool{
 	"spec-compliance-review": true, "code-review": true,
 	"jit-tests-review": true, "lessons-review": true,
@@ -304,5 +304,9 @@ func validateReviews(root string, idx *Index, rev *Reviews) error {
 			sessions[sess] = true
 		}
 	}
-	return missingSkill(requiredFor(idx), seen)
+	need := requiredFor(idx)
+	if err := missingSkill(need, seen); err != nil {
+		return err
+	}
+	return refuseExtra(gateVersion, need, seen)
 }

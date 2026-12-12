@@ -38,6 +38,8 @@ func needForGate(gate string, idx *Index) map[string]string {
 	switch gate {
 	case previousGate:
 		return previousNeed(idx)
+	case prevPrevGate:
+		return prevPrevNeed(idx)
 	case legacyGate:
 		return legacyNeed()
 	}
@@ -140,44 +142,58 @@ func TestVerifyBadRecords(t *testing.T) {
 	})
 }
 
-// An A1A3 receipt carries both tree and wave or neither, and an A1A2
-// receipt carries neither. Each is checked by its own gate's rule
+// A receipt carrying a record the signing gate does not need is
+// refused, naming it: here the MISRA record on a change that does
+// not trigger it (spec 00 §3.3).
+func TestVerifyGateRefusesExtraRecord(t *testing.T) {
+	dir := buildFixture(t)
+	idx, err := LoadIndex(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := Receipt{Tree: TreeHash(idx), Verdict: "PASS",
+		Author: "author", Gate: gateVersion, Platform: "x",
+		Waves: []string{"w"}, Skills: skillRecords(t, dir, idx)}
+	rec.Skills = append(rec.Skills, misraRecord(t, dir, idx))
+	writeRawReceipt(t, dir, rec)
+	err = verifyGate(dir, idx, gateVersion, requiredFor(idx))
+	if err == nil || !strings.Contains(err.Error(),
+		`"misra-safety-rules/review" was not needed by gate A1A5`) {
+		t.Fatalf("an unneeded record must be refused: %v", err)
+	}
+}
+
+// An A1A4 receipt carries both tree and wave and exactly the 42
+// records its gate needed. Each is checked by its own gate's rule
 // (spec 00 §3.3).
 func TestVerifyBadRecordsOlder(t *testing.T) {
 	runBadRecords(t, []badRecord{
-		// An A1A3 record carries both fields or neither, never one.
+		// An A1A4 record carries both fields, never one.
 		{"old receipt with only a tree", previousGate,
 			func(r *Receipt) {
+				dropNewSkill(r)
 				record(r, "code-review").Wave = ""
-			}, `skill "code-review" has only one of the reviewed ` +
-				`tree and wave`},
+			}, `skill "code-review" has no reviewed tree or wave`},
 		{"old receipt with only a wave", previousGate,
 			func(r *Receipt) {
+				dropNewSkill(r)
 				record(r, "code-review").Tree = ""
-			}, `skill "code-review" has only one of the reviewed ` +
-				`tree and wave`},
-		// An A1A2 record carries neither field (spec 00 §3.3).
-		{"oldest gate with a tree and a wave", legacyGate,
+			}, `skill "code-review" has no reviewed tree or wave`},
+		// An A1A4 receipt with exactly the 42 needed records passes.
+		{"old receipt with the needed records", previousGate,
 			func(r *Receipt) {
-				for i := range r.Skills {
-					if r.Skills[i].Name != "code-review" {
-						r.Skills[i].Tree = ""
-						r.Skills[i].Wave = ""
-					}
-				}
-			}, `skill "code-review" has a reviewed tree or wave, ` +
-				`which gate A1A2 never wrote`},
-		{"oldest gate with no tree or wave", legacyGate,
-			func(r *Receipt) {
-				for i := range r.Skills {
-					r.Skills[i].Tree = ""
-					r.Skills[i].Wave = ""
-				}
+				dropNewSkill(r)
 			}, ""},
+		// An A1A4 receipt carrying a record no gate version needed
+		// is refused, naming it.
+		{"old receipt with an unneeded record", previousGate,
+			func(r *Receipt) {
+			}, `skill "scalability-review" was not needed by gate ` +
+				`A1A4`},
 	})
 }
 
-// reviewFixture is a real staged tree with its 42 PASS records.
+// reviewFixture is a real staged tree with its 43 PASS records.
 func reviewFixture(t *testing.T) (string, *Index, []SkillRecord) {
 	t.Helper()
 	dir := buildFixture(t)
@@ -317,5 +333,20 @@ func TestValidateReviewsPadding(t *testing.T) {
 		err.Error() != "the review run IDs are required" {
 		t.Errorf("blank wave: got %v, want %q", err,
 			"the review run IDs are required")
+	}
+}
+
+// A review carrying a record the signing gate does not need is
+// refused at signing, naming it: the MISRA record on a change that
+// does not trigger it (spec 00 §3.3).
+func TestValidateReviewsRefusesExtra(t *testing.T) {
+	dir, idx, base := reviewFixture(t)
+	rev := Reviews{Author: "author", Waves: []string{"w"},
+		Skills: append(slices.Clone(base),
+			misraRecord(t, dir, idx))}
+	err := validateReviews(dir, idx, &rev)
+	if err == nil || !strings.Contains(err.Error(),
+		`"misra-safety-rules/review" was not needed by gate A1A5`) {
+		t.Fatalf("an unneeded record must be refused: %v", err)
 	}
 }

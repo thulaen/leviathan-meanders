@@ -99,7 +99,7 @@ func TestVerifyMissingReceipt(t *testing.T) {
 	}
 }
 
-// The six canaries, six builders, and 30 others have fixed waves.
+// The six canaries, six builders, and 31 others have fixed waves.
 func TestExpectedWave(t *testing.T) {
 	canaries := []string{"spec-compliance-review", "code-review",
 		"jit-tests-review", "lessons-review", "documentation-review",

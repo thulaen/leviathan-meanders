@@ -10,16 +10,16 @@ import (
 	"testing"
 )
 
-// TC-165, TC-166: every change needs all 42 skills, whatever it
-// touches (owner, 2026-12-11).
+// TC-165, TC-166: every change needs all 43 skills, whatever it
+// touches (owner, 2026-12-11; scalability-review added 2026-12-12).
 func TestRequiredSkillsEveryChange(t *testing.T) {
 	for _, changed := range [][]string{
 		{"docs/user-manual.md"}, {"internal/gate/text.go"},
 		{"README.md"}, {"ui/app.ts"}, {"random/thing.txt"}, {},
 	} {
 		need := requiredSkills(changed)
-		if len(need) != 42 {
-			t.Errorf("%v needs 42 skills, got %d: %v", changed,
+		if len(need) != 43 {
+			t.Errorf("%v needs 43 skills, got %d: %v", changed,
 				len(need), keys(need))
 		}
 		for _, s := range allSkills() {
@@ -38,9 +38,9 @@ func TestRequiredSkillsCuda(t *testing.T) {
 		{"AGENTS.md", "docs/a.md", "engine_cuda/k.cu"},
 	} {
 		need := requiredSkills(changed)
-		if len(need) != 43 ||
+		if len(need) != 44 ||
 			!strings.Contains(need[misraReview], "is CUDA code") {
-			t.Errorf("%v needs the 42 and MISRA: %v", changed,
+			t.Errorf("%v needs the 43 and MISRA: %v", changed,
 				need[misraReview])
 		}
 	}
@@ -66,7 +66,7 @@ func TestRequiredSkillsDoubtNeedsMisra(t *testing.T) {
 	}
 	for p, want := range cases {
 		need := requiredSkills([]string{".github/x.yml", p})
-		if len(need) != 43 || !strings.Contains(need[misraReview], want) {
+		if len(need) != 44 || !strings.Contains(need[misraReview], want) {
 			t.Errorf("%q: MISRA reason %q lacks %q", p, need[misraReview],
 				want)
 		}
@@ -76,15 +76,15 @@ func TestRequiredSkillsDoubtNeedsMisra(t *testing.T) {
 // TC-169, E-101: unknown paths and too many paths fail closed.
 func TestRequiredSkillsFailClosed(t *testing.T) {
 	need := requiredSkills(nil)
-	if len(need) != 43 || need[misraReview] != needAll {
-		t.Fatalf("unknown paths need 42 skills and the MISRA review, "+
+	if len(need) != 44 || need[misraReview] != needAll {
+		t.Fatalf("unknown paths need 43 skills and the MISRA review, "+
 			"got %d", len(need))
 	}
 	many := make([]string, maxNeedPaths+1)
 	for i := range many {
 		many[i] = "docs/a.md"
 	}
-	if got := requiredSkills(many); len(got) != 43 ||
+	if got := requiredSkills(many); len(got) != 44 ||
 		!strings.Contains(got[misraReview], "not checked one by one") {
 		t.Fatalf("too many paths must need MISRA too: %d", len(got))
 	}
@@ -110,8 +110,8 @@ func TestSkillMapCoversEverySkill(t *testing.T) {
 	if !slices.Equal(disk, have) {
 		t.Fatalf("skill folders %v\nlist %v", disk, have)
 	}
-	if len(have) != 42 || len(slices.Compact(slices.Clone(have))) != 42 {
-		t.Fatalf("the list must hold 42 different skills, got %d",
+	if len(have) != 43 || len(slices.Compact(slices.Clone(have))) != 43 {
+		t.Fatalf("the list must hold 43 different skills, got %d",
 			len(have))
 	}
 }
@@ -146,7 +146,7 @@ func TestShowPathCut(t *testing.T) {
 	}
 }
 
-// FuzzRequiredSkills: any two changed paths need all 42 skills, never
+// FuzzRequiredSkills: any two changed paths need all 43 skills, never
 // panic, and a doubtful or CUDA path needs the MISRA review, whatever
 // comes before it.
 func FuzzRequiredSkills(f *testing.F) {

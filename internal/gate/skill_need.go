@@ -17,15 +17,15 @@ const maxNeedPath = 1024
 // paths are not known, for example when a grafts file exists.
 const needAll = "the changed paths are not known"
 
-// everyChange is the reason every one of the 42 skills is needed.
+// everyChange is the reason every one of the 43 skills is needed.
 const everyChange = "every skill reviews every change (owner, 2026-12-11)"
 
 // requiredFor returns every skill the change in idx needs, each with
-// the reason it is needed: all 42 skills, always, plus the MISRA review
+// the reason it is needed: all 43 skills, always, plus the MISRA review
 // for CUDA code, a changed link, or a change that cannot be trusted.
 //
-// Example: ["docs/a.md"] needs the 42 skills. ["engine_cuda/k.cu"] and
-// ["ENGINE~1/k.cu"] need the 42 and misra-safety-rules/review.
+// Example: ["docs/a.md"] needs the 43 skills. ["engine_cuda/k.cu"] and
+// ["ENGINE~1/k.cu"] need the 43 and misra-safety-rules/review.
 func requiredFor(idx *Index) map[string]string {
 	need := map[string]string{}
 	for _, s := range allSkills() {
@@ -47,10 +47,10 @@ func requiredSkills(changed []string) map[string]string {
 // or a path that was a link before, needs it too: a link can point at
 // CUDA code.
 func misraWhy(idx *Index) string {
-	changed := idx.Changed
-	if changed == nil {
+	if idx == nil || idx.Changed == nil {
 		return needAll
 	}
+	changed := idx.Changed
 	if len(changed) > maxNeedPaths {
 		return fmt.Sprintf("%d paths changed; above %d, the paths are "+
 			"not checked one by one", len(changed), maxNeedPaths)

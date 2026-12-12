@@ -1086,9 +1086,41 @@ private names, domains, tokens, or user data.
   the siblings wrong) and L-014 (a limit tested only past its
   edge).
 - Escalated: restarts 4, 5, and 6, 2026-12-12. After a guard fix,
-  the author greps every parser for the same missing guard and
-  every limit test for its at-limit twin before the review.
+  the author searches every parser with grep for the same missing
+  guard and every limit test for its at-limit twin before the
+  review.
 - Reviewers: `defect-hunting-review` found R56,
   `fuzz-parser-review` set the fuzz terms,
   `adversarial-review` found R58. Test-only follow-ups that name
   their reviewer need no new lesson entry.
+
+## L-028: A new hard-blocking skill joined the gate
+
+- Date: 2026-12-12.
+- Symptom: the owner ordered a hard-blocking scalability skill on
+  every commit, push, and release. The gate knew 42 skills, and
+  every count, receipt, and review wave named that number.
+- Cause: growth in data, users, and load had no named reviewer.
+  Performance covered speed and budgets, caching covered one cache,
+  but no skill owned scaling itself.
+- Fix: new `scalability-review` skill (single job per file, bounded
+  loops, pagination, no O(n squared), queue caps, degrade
+  fail-closed) in `.opencode/skills/scalability-review/SKILL.md`;
+  gate bumped A1A4 to A1A5 (43 skills, tree and wave on every
+  record); A1A4 kept as previous gate (42 skills with tree and
+  wave); A1A3 kept as the older gate (42 skills, no tree or wave);
+  VerifyRef walks all four gates. Counts updated everywhere in the
+  same commit: 43 skills, 37 reviewers, 31 follow-on reviewers
+  (44 and 38 with the MISRA review).
+- Lesson: a new mandatory reviewer changes the gate version, the
+  receipt shape, the legacy chain, and every count in the same
+  commit, with a test reading each copy (L-004, L-023).
+- Test: `TestSkillMapCoversEverySkill` (folders equal the list),
+  `TestPrevSkillsFrozen` (previous gate stays 42),
+  `TestVerifyRefPrevGateReceipt` and `TestVerifyBadRecordsOlder`
+  (A1A4 chain), Tier 1 geometry, Tier 2 43-skill suite.
+- Repeated: the count sweep repeats L-004 (one rule lives in many
+  copies) and L-023 (change every copy in the same commit).
+- Escalated: owner order, 2026-12-12. When a new skill joins, bump
+  the gate, extend the legacy chain, and sweep every number with
+  the words it counts.

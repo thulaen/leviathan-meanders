@@ -97,8 +97,8 @@ Goal: a working gate that can check every later step.
 ### [ ] Baby Step 4b - Finish the gate under the new rules
 
 - [x] Fix the nightly mutation run that hung (issue #16).
-- [x] Reviewers start in two waves (6 canaries, then 30; 12 then,
-      36 now); reviewers only read and run no tests.
+- [x] Reviewers start in two waves (6 canaries, then 31; 12 then,
+      36 then, 43 now); reviewers only read and run no tests.
 - [x] Record ADR-0018 (move fast, release hard) in the rulebooks,
       spec 00, and the docs; the checks it adds are the open items
       below.
@@ -133,7 +133,7 @@ Goal: a working gate that can check every later step.
       check green on the exact commit, no open `ci-failure` issue,
             a passing heavy run on the newest commit of `main`
       (spec 00 §3.9.2).
-- [x] Every commit, push, and release needs a PASS from all 42
+- [x] Every commit, push, and release needs a PASS from all 43
       skills, plus `misra-safety-rules/review` for CUDA code, a
       changed link or submodule, a doubtful path, or an unknown change
       (owner, 2026-12-11; spec 00 §3.2). The receipt carries a signed
@@ -323,7 +323,7 @@ Goal: prove a fresh install works before deleting anything.
 
 - [ ] Fresh install on Windows and Linux.
 - [ ] Start, stop, update, and uninstall preserve the vault.
-- [ ] Full test suite and the skill gate (all 42 skills) pass.
+- [ ] Full test suite and the skill gate (all 43 skills) pass.
 - [ ] Cache audit proves one root under 4,000,000,000 bytes and the
       7-day prune works.
 - [ ] Memory and VRAM stay inside the 8 GB and 3.8 GB caps.

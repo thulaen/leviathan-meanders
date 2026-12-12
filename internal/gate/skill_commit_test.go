@@ -88,9 +88,13 @@ func TestReceiptNeedsEverySkill(t *testing.T) {
 }
 
 // TC-167: the MISRA review record counts as a reviewer with its own
-// session, and it is pinned through the MISRA skill file.
+// session, and it is pinned through the MISRA skill file. The change
+// must trigger the MISRA review, since a record no gate needs is
+// refused (spec 00 §3.3).
 func TestReceiptMisraReviewRecord(t *testing.T) {
 	dir := buildFixture(t)
+	writeAt(t, dir, "engine_cuda/k.cu", "int x;\n")
+	runGit(t, dir, "add", "engine_cuda/k.cu")
 	idx, err := LoadIndex(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -159,7 +163,7 @@ func drop(all []SkillRecord, name string) []SkillRecord {
 }
 
 // TC-133, TC-165: a docs change on top of a commit is signed and
-// verified with all 42 skills; without one domain skill, such as
+// verified with all 43 skills; without one domain skill, such as
 // documentation-review or database-review, it is refused by name.
 func TestReceiptDocsOnlyChange(t *testing.T) {
 	dir := buildFixture(t)
@@ -171,8 +175,8 @@ func TestReceiptDocsOnlyChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	need := requiredFor(idx)
-	if len(need) != 42 {
-		t.Fatalf("a docs change needs 42 skills, got %d", len(need))
+	if len(need) != 43 {
+		t.Fatalf("a docs change needs 43 skills, got %d", len(need))
 	}
 	recs := skillRecords(t, dir, idx)
 	rev := Reviews{Author: "author", Waves: []string{"r"}, Skills: recs}
@@ -188,7 +192,7 @@ func TestReceiptDocsOnlyChange(t *testing.T) {
 	}
 	commitAll(t, dir, "docs")
 	if err := VerifyRef(dir, "HEAD"); err != nil {
-		t.Fatalf("the push check must accept the 42: %v", err)
+		t.Fatalf("the push check must accept the 43: %v", err)
 	}
 	for _, name := range []string{"documentation-review",
 		"database-review"} {
@@ -357,7 +361,7 @@ func TestLoadCommitGrafts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if idx.Changed != nil || len(requiredFor(idx)) != 43 {
+	if idx.Changed != nil || len(requiredFor(idx)) != 44 {
 		t.Fatalf("grafts must make the change unknown: %v", idx.Changed)
 	}
 }

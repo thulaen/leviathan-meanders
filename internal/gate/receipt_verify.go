@@ -99,6 +99,25 @@ func checkSkills(root string, idx *Index, rec *Receipt,
 	if err := missingSkill(need, seen); err != nil {
 		return fmt.Errorf("the review receipt is incomplete: %v", err)
 	}
+	return refuseExtra(rec.Gate, need, seen)
+}
+
+// refuseExtra refuses a record for a skill the gate version never
+// needed, naming it. Without it a receipt could carry a record from
+// a newer gate and still pass an older gate's check (spec 00 §3.3).
+func refuseExtra(gate string, need map[string]string,
+	seen map[string]bool) error {
+	names := make([]string, 0, len(seen))
+	for n := range seen {
+		names = append(names, n)
+	}
+	slices.Sort(names)
+	for _, n := range names {
+		if _, ok := need[n]; !ok {
+			return fmt.Errorf("skill %q was not needed by gate %s",
+				n, gate)
+		}
+	}
 	return nil
 }
 
@@ -151,11 +170,11 @@ func checkShape(author string, waves []string, skills []SkillRecord,
 }
 
 // checkTreeWave enforces the reviewed tree and wave fields for one
-// gate version. A1A4 needs both on every record. A1A3 may carry both
-// or neither, never only one. A1A2 and earlier carried neither, so
-// either field on an A1A2 record is refused (spec 00 §3.3).
+// gate version. A1A5 and A1A4 need both on every record. A1A3 may
+// carry both or neither, never only one. A1A2 and earlier carried
+// neither, so either field on an A1A2 record is refused (spec 00 §3.3).
 func checkTreeWave(gate string, s SkillRecord) error {
-	if gate == gateVersion {
+	if gate == gateVersion || gate == previousGate {
 		if s.Tree == "" || s.Wave == "" {
 			return fmt.Errorf("skill %q has no reviewed tree or "+
 				"wave", s.Name)

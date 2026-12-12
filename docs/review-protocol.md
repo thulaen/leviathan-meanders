@@ -16,14 +16,14 @@ session, on one frozen tree:
 6. `adversarial-review`
 
 If any canary fails: fix every blocking finding in one batch, re-stage,
-re-pin, rerun Tier 1 and Tier 2, and restart the canary. The other 30
+re-pin, rerun Tier 1 and Tier 2, and restart the canary. The other 31
 reviewers do not run.
 
-If all six pass: start the other 30 reviewers at once on the same tree.
-No edit between the canary and the 30. Reuse the six PASS records in the
+If all six pass: start the other 31 reviewers at once on the same tree.
+No edit between the canary and the 31. Reuse the six PASS records in the
 receipt.
 
-Any edit after the canary or the 30 invalidates every PASS. Restart at
+Any edit after the canary or the 31 invalidates every PASS. Restart at
 the canary.
 
 The canary list is fixed. Changing it needs an owner decision and a spec
@@ -132,9 +132,9 @@ staged tree, so an edit after the build cannot change what they see.
 4. Start the 6 canary reviewers.
 5. If any fails: fix in one batch, re-stage, re-pin, rerun Tier 1 and
    Tier 2, rebuild the pack, restart at step 4.
-6. If all pass: start the other 30 on the same tree.
-7. Sign the receipt with all 42 skill records: the 36 reviewer PASS
+6. If all pass: start the other 31 on the same tree.
+7. Sign the receipt with all 43 skill records: the 37 reviewer PASS
    records and the 6 pin-attested builder records. With the MISRA
-   review it is 43 records and 37 distinct reviewer sessions. Stop on
+   review it is 44 records and 38 distinct reviewer sessions. Stop on
    any FAIL.
 8. Any edit after step 6 invalidates every PASS. Start again at step 1.

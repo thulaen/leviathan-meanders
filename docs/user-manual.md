@@ -147,24 +147,24 @@ An update keeps the vault and cache and rolls back on failure.
 
 ## How changes are checked
 
-Every change to the project is checked by 36 independent AI reviewers
+Every change to the project is checked by 37 independent AI reviewers
 before it is saved. Six canary reviewers start first: spec compliance,
 code quality, tests, lessons, documentation, and one that tries to
 break the change. If any canary fails, the change is fixed and the
-canary restarts; the other 30 wait. If all six pass, the other 30 start
+canary restarts; the other 31 wait. If all six pass, the other 31 start
 at once on the same frozen tree. Each one looks at one thing: for
-example code quality, security, speed, or whether the change matches
+example code quality, security, speed, scaling, or whether the change matches
 its spec. Reviewers only read; they never run tests. A change is saved
-only when all 42 skills say PASS: the 36 reviewers (the 12 baseline
-reviewers, 2 process skills, and 22 skills for special areas such as
-the database, privacy, tests, and the user screens) and 6 builder
+only when all 43 skills say PASS: the 37 reviewers (the 12 baseline
+reviewers, 2 process skills, and 23 skills for special areas such as
+the database, privacy, tests, scaling, and the user screens) and 6 builder
 skills for style and safety. Every save, every upload, and every
-release needs all 42, whatever the change touches. The save and the
+release needs all 43, whatever the change touches. The save and the
 upload are each refused until every one says PASS, and the refusal
 names the missing skill. The release check will refuse in the same way
 (it is planned; until it exists, no release can be made).
 
-- Example: a one-word typo fix in this manual needs all 42, the same
+- Example: a one-word typo fix in this manual needs all 43, the same
   as a change to the checking machinery.
 - A change to the graphics-card (CUDA) code also needs the MISRA
   safety reviewer, in its own session. So does a changed shortcut

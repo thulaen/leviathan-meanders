@@ -9,7 +9,7 @@ import (
 )
 
 // writePreviousReceipt writes the receipt the previous gate wrote:
-// A1A3, all 42 skills, and no tree or wave on any record.
+// A1A4, all 42 skills, with tree and wave on every record.
 func writePreviousReceipt(t *testing.T, dir string, idx *Index,
 	recs []SkillRecord) {
 	t.Helper()
@@ -17,14 +17,34 @@ func writePreviousReceipt(t *testing.T, dir string, idx *Index,
 		Author: "author", Gate: previousGate, Platform: "x",
 		Waves: []string{"r"}}
 	for _, s := range recs {
+		if s.Name == "scalability-review" {
+			continue
+		}
+		rec.Skills = append(rec.Skills, s)
+	}
+	writeRawReceipt(t, dir, rec)
+}
+
+// writePrevPrevReceipt writes the receipt the older gate wrote:
+// A1A3, all 42 skills, and no tree or wave on any record.
+func writePrevPrevReceipt(t *testing.T, dir string, idx *Index,
+	recs []SkillRecord) {
+	t.Helper()
+	rec := Receipt{Tree: TreeHash(idx), Verdict: "PASS",
+		Author: "author", Gate: prevPrevGate, Platform: "x",
+		Waves: []string{"r"}}
+	for _, s := range recs {
+		if s.Name == "scalability-review" {
+			continue
+		}
 		s.Tree, s.Wave = "", ""
 		rec.Skills = append(rec.Skills, s)
 	}
 	writeRawReceipt(t, dir, rec)
 }
 
-// TC-171, E-102: an A1A3 receipt holds the 42 skills and no tree or
-// wave. It passes at the baseline and is stale after it.
+// TC-171, E-102: an A1A3 receipt (prevPrevGate) holds the 42 skills
+// and no tree or wave. It passes at the baseline and is stale after it.
 func TestVerifyRefPreviousReceipt(t *testing.T) {
 	dir := buildFixture(t)
 	commitAll(t, dir, "old")
@@ -32,7 +52,7 @@ func TestVerifyRefPreviousReceipt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writePreviousReceipt(t, dir, idx, skillRecords(t, dir, idx))
+	writePrevPrevReceipt(t, dir, idx, skillRecords(t, dir, idx))
 	head := strings.TrimSpace(gitOut(t, dir, "rev-parse", "HEAD"))
 	writeAt(t, vaultOverride, "policy/receipt-format-baseline.txt",
 		head+"\n")
@@ -45,14 +65,15 @@ func TestVerifyRefPreviousReceipt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	writePreviousReceipt(t, dir, next, skillRecords(t, dir, next))
+	writePrevPrevReceipt(t, dir, next, skillRecords(t, dir, next))
 	if err := VerifyRef(dir, "HEAD"); !errors.Is(err, errStale) {
 		t.Fatalf("an A1A3 receipt after the baseline is stale: %v", err)
 	}
 }
 
-// TC-171, E-102: the A1A3 gate did not ask for the MISRA review for a
-// submodule alone, so an old commit that changed one still passes.
+// TC-171, E-102: the A1A3 gate (prevPrevGate) did not ask for the
+// MISRA review for a submodule alone, so an old commit that changed
+// one still passes.
 func TestVerifyRefPreviousSubmodule(t *testing.T) {
 	dir := buildFixture(t)
 	commitAll(t, dir, "root")
@@ -69,7 +90,7 @@ func TestVerifyRefPreviousSubmodule(t *testing.T) {
 	if requiredFor(idx)[misraReview] == "" {
 		t.Fatal("this commit must need the MISRA review today")
 	}
-	writePreviousReceipt(t, dir, idx, skillRecords(t, dir, idx))
+	writePrevPrevReceipt(t, dir, idx, skillRecords(t, dir, idx))
 	head := strings.TrimSpace(gitOut(t, dir, "rev-parse", "HEAD"))
 	writeAt(t, vaultOverride, "policy/receipt-format-baseline.txt",
 		head+"\n")
@@ -126,36 +147,56 @@ func TestReceiptNeedsMisraForSubmodule(t *testing.T) {
 	}
 }
 
-// E-102: the previous gate needed the 42 skills and the MISRA review
+// A nil index fails closed: the change is not known.
+func TestMisraWhyNilIndex(t *testing.T) {
+	if misraWhy(nil) != needAll {
+		t.Fatal("a nil index must fail closed")
+	}
+	if previousMisraWhy(nil) != needAll {
+		t.Fatal("a nil index must fail closed for the older gate")
+	}
+	if got := requiredFor(nil); len(got) != 44 ||
+		got[misraReview] != needAll {
+		t.Fatalf("a nil index needs 43 skills and the MISRA review, "+
+			"got %d", len(got))
+	}
+}
+
+// E-102: the older gate needed the 42 skills and the MISRA review
 // for the triggers it had, but not for a 160000 submodule alone.
-func TestVerifyRefPreviousNeed(t *testing.T) {
+func TestVerifyRefPrevPrevNeed(t *testing.T) {
 	for _, c := range []struct {
-		name string
-		idx  *Index
-		want bool
+		name  string
+		idx   *Index
+		want  bool
+		wantN int
 	}{
-		{"docs change", &Index{Changed: []string{"docs/a.md"}}, false},
-		{"unknown paths", &Index{}, true},
+		{"docs change", &Index{Changed: []string{"docs/a.md"}},
+			false, 42},
+		{"unknown paths", &Index{}, true, 43},
 		{"too many paths",
-			&Index{Changed: make([]string, maxNeedPaths+1)}, true},
+			&Index{Changed: make([]string, maxNeedPaths+1)}, true,
+			43},
 		{"cuda path",
-			&Index{Changed: []string{"engine_cuda/k.cu"}}, true},
+			&Index{Changed: []string{"engine_cuda/k.cu"}}, true, 43},
 		{"doubtful path",
-			&Index{Changed: []string{"ENGINE~1/k.cu"}}, true},
+			&Index{Changed: []string{"ENGINE~1/k.cu"}}, true, 43},
 		{"new link", &Index{Changed: []string{"docs/l"},
-			Modes: map[string]string{"docs/l": "120000"}}, true},
+			Modes: map[string]string{"docs/l": "120000"}}, true,
+			43},
 		{"old link", &Index{Changed: []string{"docs/l"},
 			Entries: []Entry{{Path: "docs/l",
-				OldMode: "120000"}}}, true},
+				OldMode: "120000"}}}, true, 43},
 		{"new submodule", &Index{Changed: []string{"sub"},
-			Modes: map[string]string{"sub": "160000"}}, false},
+			Modes: map[string]string{"sub": "160000"}}, false, 42},
 		{"old submodule", &Index{Changed: []string{"sub"},
 			Entries: []Entry{{Path: "sub",
-				OldMode: "160000"}}}, false},
+				OldMode: "160000"}}}, false, 42},
 	} {
-		need := previousNeed(c.idx)
-		if len(need) < len(allSkills()) {
-			t.Fatalf("%s: %d skills, want the 42", c.name, len(need))
+		need := prevPrevNeed(c.idx)
+		if len(need) != c.wantN {
+			t.Fatalf("%s: %d skills, want %d", c.name, len(need),
+				c.wantN)
 		}
 		got := need[misraReview] != ""
 		if got != c.want {
@@ -165,8 +206,8 @@ func TestVerifyRefPreviousNeed(t *testing.T) {
 	}
 }
 
-// E-102: an A1A3 receipt that lacks one of the 42 skills names that
-// skill, not "stale".
+// E-102: an A1A3 receipt (prevPrevGate) that lacks one of the 42
+// skills names that skill, not "stale".
 func TestVerifyRefPreviousNamesSkill(t *testing.T) {
 	dir := buildFixture(t)
 	commitAll(t, dir, "root")
@@ -175,7 +216,7 @@ func TestVerifyRefPreviousNamesSkill(t *testing.T) {
 		t.Fatal(err)
 	}
 	recs := drop(skillRecords(t, dir, idx), "tdd-review")
-	writePreviousReceipt(t, dir, idx, recs)
+	writePrevPrevReceipt(t, dir, idx, recs)
 	head := strings.TrimSpace(gitOut(t, dir, "rev-parse", "HEAD"))
 	writeAt(t, vaultOverride, "policy/receipt-format-baseline.txt",
 		head+"\n")
@@ -186,8 +227,9 @@ func TestVerifyRefPreviousNamesSkill(t *testing.T) {
 	}
 }
 
-// E-102: the A1A3 gate needed the MISRA review for CUDA code, so an
-// old receipt without that record is refused and names it.
+// E-102: the A1A3 gate (prevPrevGate) needed the MISRA review for
+// CUDA code, so an old receipt without that record is refused and
+// names it.
 func TestVerifyRefPreviousCuda(t *testing.T) {
 	dir := buildFixture(t)
 	commitAll(t, dir, "root")
@@ -201,7 +243,7 @@ func TestVerifyRefPreviousCuda(t *testing.T) {
 		t.Fatal("this commit must need the MISRA review today")
 	}
 	recs := skillRecords(t, dir, idx)
-	writePreviousReceipt(t, dir, idx, recs)
+	writePrevPrevReceipt(t, dir, idx, recs)
 	head := strings.TrimSpace(gitOut(t, dir, "rev-parse", "HEAD"))
 	writeAt(t, vaultOverride, "policy/receipt-format-baseline.txt",
 		head+"\n")
@@ -210,16 +252,16 @@ func TestVerifyRefPreviousCuda(t *testing.T) {
 		t.Fatalf("an A1A3 receipt without %s must be refused: %v",
 			misraReview, err)
 	}
-	writePreviousReceipt(t, dir, idx,
+	writePrevPrevReceipt(t, dir, idx,
 		append(recs, misraRecord(t, dir, idx)))
 	if err := VerifyRef(dir, "HEAD"); err != nil {
 		t.Fatalf("the MISRA record must make it pass: %v", err)
 	}
 }
 
-// E-102: the A1A3 gate needed the MISRA review for a 120000 link, for
-// a new one and for one that was a link before. git plumbing builds
-// the symlink, so the test also runs on Windows.
+// E-102: the A1A3 gate (prevPrevGate) needed the MISRA review for
+// a 120000 link, for a new one and for one that was a link before.
+// git plumbing builds the symlink, so the test also runs on Windows.
 func TestVerifyRefPreviousSymlink(t *testing.T) {
 	dir := buildFixture(t)
 	commitAll(t, dir, "root")
@@ -253,13 +295,13 @@ func checkPreviousLink(t *testing.T, dir string, idx *Index, what string) {
 	writeAt(t, vaultOverride, "policy/receipt-format-baseline.txt",
 		head+"\n")
 	recs := skillRecords(t, dir, idx)
-	writePreviousReceipt(t, dir, idx, recs)
+	writePrevPrevReceipt(t, dir, idx, recs)
 	err := VerifyRef(dir, "HEAD")
 	if err == nil || !strings.Contains(err.Error(), misraReview) {
 		t.Fatalf("%s without %s must be refused: %v", what,
 			misraReview, err)
 	}
-	writePreviousReceipt(t, dir, idx,
+	writePrevPrevReceipt(t, dir, idx,
 		append(recs, misraRecord(t, dir, idx)))
 	if err := VerifyRef(dir, "HEAD"); err != nil {
 		t.Fatalf("the MISRA record must make %s pass: %v", what, err)

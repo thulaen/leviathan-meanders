@@ -56,3 +56,15 @@ The owner, in this session on 2026-12-12 at about 01:25, wrote:
 That recorded grant covers this waiver exactly as written: its rule,
 its expiry, and its compensating controls. It also forbids creating
 any further waiver file.
+
+## Addendum, 2026-12-12: counts after the 43-skill gate
+
+The owner approves this note.
+The grant above stays byte-identical and keeps its expiry of 2026-12-13.
+Since the grant, the gate grew from 42 to 43 skills.
+That is 37 reviewers and 31 follow-on reviewers.
+With the MISRA review it is 44 records and 38 reviewer sessions.
+The owner order of 2026-12-12 is recorded in `docs/lessons.md` L-028.
+Where this waiver says "the other 30", read "the other 31".
+Where it says "needs 42 PASS records", read "needs 43 PASS records".
+The compensating controls are otherwise unchanged.
